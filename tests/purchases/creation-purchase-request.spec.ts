@@ -1,15 +1,15 @@
 import { test, expect } from '../../fixtures/baseTest';
 
 test.describe('Purchase Request Creation', () => {
-    test('As a user, I should be able to create a new purchase request', async ({ page, loginAs, sidebar, buttons, datepicker, creationPurchaseRequest, itemsTable }) => {
+    test('As a user, I should be able to create a new purchase request', async ({loginAs, sidebar, buttons, datepicker, creationPurchaseRequest, itemsTable }) => {
         await loginAs('SuperUser');
         await sidebar.navigateTo('PURCHASES');
         await sidebar.navigateTo('PURCHASE REQUESTS');
         await buttons.newButton.click();
-        await creationPurchaseRequest.purchaseRequestDate.isVisible();
+        await expect(creationPurchaseRequest.purchaseRequestDate).toHaveValue(/\S/);
         await creationPurchaseRequest.selectRequesterName('EMP017');
         await creationPurchaseRequest.selectProject('PJCT002');
-        await creationPurchaseRequest.costumerField.isVisible();
+        await expect(creationPurchaseRequest.costumerField).toBeVisible();
         await datepicker.selectDate('Jan 10, 2027');
         await creationPurchaseRequest.referenceNo.fill('REF-12345'); 
         await creationPurchaseRequest.remarksInput.fill('This is a test purchase request.');

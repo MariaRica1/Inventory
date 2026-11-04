@@ -1,10 +1,9 @@
 import { test as base } from '@playwright/test';
-
 import testData from '../data/users.json'
 import { Sidebar } from '../pages/components/sidebar';
 import { Buttons } from '../pages/components/buttons';
 import { itemsPage } from '../pages/masterfile/items/itempage';
-import { purchaseRequestListingPage } from '../pages/purchases/purchase-request/lpurchase-request-listing';
+import { purchaseRequestListingPage } from '../pages/purchases/purchase-request/purchase-request-listing';
 import creationPurchaseRequestPage from '../pages/purchases/purchase-request/creation-purchase-request';
 import { DashboardPage } from '../pages/dashboard/dashboard';
 import { DatePicker } from '../pages/components/date-picker';
@@ -45,11 +44,7 @@ export const test = base.extend<myFixture>({
         await use(loginAs)
     },
      dashboardPage: async ({ page }, use) => {
-        const loginpage = new loginPage(page);
-        const dashboardPage = new DashboardPage(page);
-        await loginpage.navigate();
-        await loginpage.login('Administrator', 'Sql123$%^');
-        await use(dashboardPage);
+        await use( new DashboardPage(page));
     }, 
     sidebar: async ({ page }, use) =>{
         await use(new Sidebar(page))
