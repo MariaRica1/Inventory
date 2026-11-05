@@ -16,6 +16,15 @@ type SidebarMenu =
     | 'PAYMENTS MADE'
     | 'PURCHASE RETURN'
     | 'SUPPLIER CREDITS'
+    | 'SALES'
+    | 'SALES ORDERS'
+    | 'DELIVERY RECEIPT'
+    | 'SALES INVOICES'
+    | 'TRIP TICKETS'
+    | 'COLLECTION RECEIPTS'
+    | 'CHECK CLEARING'
+    | 'SALES RETURNS'
+    | 'CUSTOMER CREDITS'
     | 'CONFIGURATIONS'
     | 'ITEM CONFIGURATION';
 
@@ -36,6 +45,16 @@ export class Sidebar {
     readonly paymentsMadeLink: Locator;
     readonly purchaseReturnLink: Locator;
     readonly supplierCreditsLink: Locator;
+    readonly salesLink: Locator;
+    readonly salesOrderLink:Locator;
+    readonly deliveryReceiptsLink: Locator;
+    readonly salesInvoiceLink: Locator;
+    readonly tripTicketLink: Locator;
+    readonly collectionReceiptsLink: Locator;
+    readonly checkClearingLink: Locator;
+    readonly salesReturnLink: Locator;
+    readonly customerCreditsLink: Locator;
+
     readonly configurationsLink: Locator;
     readonly itemConfigurationsLink: Locator;
 
@@ -56,6 +75,16 @@ export class Sidebar {
         this.paymentsMadeLink = page.getByText('PAYMENTS MADE');
         this.purchaseReturnLink = page.getByText('PURCHASE RETURN');
         this.supplierCreditsLink = page.getByText('SUPPLIER CREDITS');
+        this.salesLink = page.getByText('SALES');
+        this.salesOrderLink = page.getByText('SALES ORDERS').nth(0)
+        this.deliveryReceiptsLink = page.getByText('DELIVERY RECEIPTS')
+        this.salesInvoiceLink = page.getByText('SALES INVOICE')
+        this.tripTicketLink = page.getByText('TRIP TICKETS')
+        this.collectionReceiptsLink = page.getByText('COLLECTION RECEIPTS')
+        this.checkClearingLink = page.getByText('CHECK CLEARING')
+        this.salesReturnLink = page.getByText('SALES RETURNS')
+        this.customerCreditsLink = page.getByText('CUSTOMER CREDITS')
+
         const navigation = page.getByRole('navigation');
         this.configurationsLink = navigation.getByText('CONFIGURATIONS', { exact: true });
         this.itemConfigurationsLink = navigation.getByText('ITEM CONFIGURATION', { exact: true });
@@ -78,8 +107,18 @@ export class Sidebar {
             'PAYMENTS MADE': this.paymentsMadeLink,
             'PURCHASE RETURN': this.purchaseReturnLink,
             'SUPPLIER CREDITS': this.supplierCreditsLink,
+            'SALES': this.salesLink,
+            'SALES ORDERS': this.salesOrderLink,
+            'DELIVERY RECEIPT': this.deliveryReceiptsLink,
+            'SALES INVOICES': this.salesInvoiceLink,
+            'TRIP TICKETS': this.tripTicketLink,
+            'COLLECTION RECEIPTS': this.collectionReceiptsLink,
+            'CHECK CLEARING': this.checkClearingLink,
+            'SALES RETURNS': this.salesReturnLink,
+            'CUSTOMER CREDITS': this.customerCreditsLink,
             'CONFIGURATIONS': this.configurationsLink,
-            'ITEM CONFIGURATION': this.itemConfigurationsLink
+            'ITEM CONFIGURATION': this.itemConfigurationsLink,
+          
         };
 
         await sidebar[menuItem].click();

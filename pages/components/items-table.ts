@@ -8,6 +8,7 @@ export class ItemsTableComponent {
     readonly particularInput: Locator;
     readonly QTYInput: Locator;
     readonly UOMField: Locator;
+    readonly discountInput: Locator;
     readonly trashIcon: Locator;
     readonly selectBtn: Locator;
     readonly addRowBtn: Locator;
@@ -21,6 +22,7 @@ export class ItemsTableComponent {
         this.particularInput = page.getByPlaceholder('Enter particulars');
         this.QTYInput = page.locator('input.mantine-NumberInput-input');
         this.UOMField = page.locator('');
+        this.discountInput = page.getByRole('columnheader', { name: 'Discount' })
         this.trashIcon = page.getByRole('button').nth(11);
         this.selectBtn = page.getByRole('button', { name: 'SELECT' });
         this.addRowBtn = page.getByRole('button', { name: 'Add Row' });
@@ -41,6 +43,10 @@ export class ItemsTableComponent {
 
     getQTYInput(index: number): Locator {
         return this.getRow(index).locator('input.mantine-NumberInput-input');
+    }
+
+    getDiscountInput(index: number): Locator {
+        return this.getRow(index).getByRole('columnheader', { name: 'Discount' })
     }
 
     getUOMField(index: number): Locator {
@@ -95,8 +101,40 @@ export class ItemsTableComponent {
         throw new Error(`Stopped after 20 pages looking for "${item}".`);
     }
 
-    async fillQuantity(index: number, quantity: number) {
-        await this.getQTYInput(index).fill(quantity.toString());
+    // async fillQuantity(index: number, quantity: number): Promise<void>{
+    //     const qtyCell = this.getRow(index).getByRole('cell').nth(4);
+
+    //     await qtyCell.click();
+    //     await qtyCell.locator('input').fill(String(quantity))
+    // }
+
+    async fillQuantity(index: number,  quantity: Number): Promise <void>{
+        const header = await this.itemsTable
+            .getByRole('columnheader')
+            .allTextContents();
+        const qtyIndex = header.findIndex(header => header.trim() === 'Qty')
+
+        if ( qtyIndex === -1 ){
+            throw new Error('QTY column was not found in the Items table.')
+        }
+
+        const qtyCell = this.getRow(index).getByRole('cell').nth(qtyIndex);
+        await qtyCell.click();
+        await qtyCell.locator('input').fill(String(quantity));
+    }
+    async fillDiscount(index: number,  discount: Number): Promise <void>{
+        const header = await this.itemsTable
+            .getByRole('columnheader')
+            .allTextContents();
+        const discountIndex = header.findIndex(header => header.trim() === 'Discount')
+
+        if ( discountIndex === -1 ){
+            throw new Error('Discount column was not found in the Discount table.')
+        }
+
+        const discountCell = this.getRow(index).getByRole('cell').nth(discountIndex);
+        await discountCell.click();
+        await discountCell.locator('input').fill(String(discount));
     }
     async fillParticular(index: number, particular: string) {
         await this.getParticularInput(index).fill(particular);

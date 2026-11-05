@@ -9,6 +9,7 @@ import { DashboardPage } from '../pages/dashboard/dashboard';
 import { DatePicker } from '../pages/components/date-picker';
 import { ItemsTableComponent } from '../pages/components/items-table';
 import { loginPage} from '../pages/login/loginpage';
+import { salesOrderPage } from '../pages/sales/sales-order/creation-sales-order';
 
 
 type myFixture = {
@@ -22,6 +23,7 @@ type myFixture = {
     creationPurchaseRequest: creationPurchaseRequestPage;
     datepicker: DatePicker;
     itemsTable: ItemsTableComponent
+    creationSalesOrder: salesOrderPage
 
 
 
@@ -66,7 +68,10 @@ export const test = base.extend<myFixture>({
     },
     itemsTable: async ({ page }, use) =>{
         await use(new ItemsTableComponent(page))
-    }
+    },
+    creationSalesOrder: async ({ page }, use) => (
+        await use(new salesOrderPage(page))
+    )
 
 })
 export { expect } from '@playwright/test';
