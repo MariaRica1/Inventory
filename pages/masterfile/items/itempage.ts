@@ -23,6 +23,7 @@ export class itemsPage{
     readonly unitCostInput: Locator;
     readonly unitPriceInput: Locator;
     readonly VATClassDropdown: Locator;
+    readonly EWTClassLookUp: Locator;
     readonly selectButton: Locator;
     readonly closeButton: Locator;
 
@@ -49,6 +50,7 @@ export class itemsPage{
         this.unitCostInput = page.getByRole('textbox', { name: 'Unit Cost' })
         this.unitPriceInput = page.getByText('Unit Price *')
         this.VATClassDropdown = page.getByPlaceholder('Select VAT class')
+        this.EWTClassLookUp = page.getByPlaceholder('Select ewt class')
         this.selectButton = page.getByRole('button', { name: 'SELECT' })
         this.closeButton = page.getByRole('button', { name: 'CLOSE' })
     }
@@ -286,6 +288,50 @@ export class itemsPage{
             }
 
         throw new Error(`Stopped after 20 pages looking for ${uom}`)
+    }
+    async selectEWT(ewt: string): Promise<void> {
+        await this.EWTClassLookUp.click();
+
+        const rows = this.page.locator('tbody tr');
+        let page = 1;
+
+        while (true) {
+            const rowCount = await rows.count();
+
+            console.log(`Lookup page ${page}: ${rowCount} rows`);
+
+            for (let i = 0; i < rowCount; i++) {
+                const row = rows.nth(i);
+                const ewtCell = row.getByText(ewt, { exact: true });
+
+                if (await ewtCell.count() > 0) {
+                    console.log(`EWT Class "${ewt}" found on page ${page}`);
+
+                    await row.getByRole('checkbox').check();
+                    await this.selectButton.click();
+                    return;
+                }
+            }
+            // Get the next page dynamically
+            const nextPageBtn = this.page.getByRole('button', {
+                name: String(page + 1),
+                exact: true
+            });
+            // Check if the next page exists
+            if (
+                !(await nextPageBtn.isVisible()) ||
+                !(await nextPageBtn.isEnabled())
+            ) {
+                break;
+            }
+            await nextPageBtn.click();
+            // Wait for the lookup table to finish updating here
+            page++;
+        }
+
+        throw new Error(
+            `EWT Class "${ewt}" not found after searching ${page} pages.`
+        );
     }
     async selectInventoriable(inventoriable: boolean) {
         await this.inventoriableDropdown.click();

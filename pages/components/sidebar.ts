@@ -2,7 +2,7 @@ import { Page, Locator } from '@playwright/test'
 
 type SidebarMenu =
     | 'DASHBOARD'
-    | 'MASTERFILE'
+    | 'MASTER FILE'
     | 'ITEMS'
     | 'SUPPLIER'
     | 'CUSTOMER'
@@ -61,7 +61,7 @@ export class Sidebar {
     constructor(page: Page) {
         this.page = page;
         this.dashboardLink = page.getByText('DASHBOARD');
-        this.masterfileLink = page.getByText('MASTERFILE');
+        this.masterfileLink = page.getByText('MASTER FILE');
         this.itemsLink = page.getByText('ITEMS').first();
         this.supplierLink = page.getByText('SUPPLIER');
         this.customerLink = page.getByText('CUSTOMER');
@@ -93,7 +93,7 @@ export class Sidebar {
     async navigateTo(menuItem: SidebarMenu) {
         const sidebar: Record<SidebarMenu, Locator> = {
             'DASHBOARD': this.dashboardLink,
-            'MASTERFILE': this.masterfileLink,
+            'MASTER FILE': this.masterfileLink,
             'ITEMS': this.itemsLink,
             'SUPPLIER': this.supplierLink,
             'CUSTOMER': this.customerLink,

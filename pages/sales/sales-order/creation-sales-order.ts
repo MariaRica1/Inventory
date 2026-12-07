@@ -36,193 +36,160 @@ export class salesOrderPage{
         this.selectBtn = page.getByRole('button', { name: 'SELECT' });
         this.addRowBtn = page.getByRole('button', { name: 'Add Row' });
     }
-    async selectCustomer(customer: string){
+    async selectCustomer(customer: string): Promise<void> {
         await this.customerLookup.click()
-        const rows = this.page.locator('tr');
-            const nextPageBtn = this.page.getByRole('button').nth(15)
+        const rows = this.page.locator('tbody tr');
+        let page = 1;
 
-            for (let page = 1; page <= 20; page++){
-                const rowCount = await rows.count()
+        while (true) {
+            const rowCount = await rows.count();
 
-                console.log(`Lookup page ${page}: ${rowCount} rows`)
+            console.log(`Lookup page ${page}: ${rowCount} rows`);
 
-                for (let i = 0; i < rowCount; i++){
-                    const row = rows.nth(i)
-                    const customerCell = row.getByText(customer, {exact: true})
+            for (let i = 0; i < rowCount; i++){
+                const row = rows.nth(i);
+                const customerCell = row.getByText(customer, {exact: true});
 
-                    console.log(`Row ${i}: ${customerCell}`);
+                if (await customerCell.count() > 0) {
+                    console.log(`Customer "${customer} found on page ${page}`);
 
-                    if(await customerCell.count() > 0){
-                        await row.getByRole('checkbox').check();
-                        await this.selectBtn.click();
-                        return;
-                    }
+                    await row.getByRole('checkbox').check();
+                    await this.selectBtn.click();
+                    return;
                 }
-                if (
-                    await nextPageBtn.count() === 0 ||
-                    !(await nextPageBtn.isEnabled())
-                ){
-                    throw new Error(
-                        `Customer "${customer}" not found. Check logged rows and next button locator.`
-                    );
-                }
-                await nextPageBtn.click()
             }
-
-        throw new Error(`Stopped after 20 pages looking for ${customer}`)
+            const nextPageBtn = this.page.getByRole('button', {
+                name: String(page + 1),
+                exact: true
+            });
+            if(
+                !(await nextPageBtn.isVisible()) ||
+                !(await nextPageBtn .isEnabled())
+            ) {
+                break;
+            }
+            await nextPageBtn.click();
+            page++;
+        }
+        throw new Error (
+            `Customer "${customer}" not found after searching ${page} pages.`
+        );
     }
 
-    async selectSalesTeam(salesTeam: string){
-        await this.salesTeamLookup.click()
-        const rows = this.page.locator('tr');
-            const nextPageBtn = this.page.getByRole('button').nth(26)
+    async selectSalesTeam(salesTeam: string): Promise<void> {
+        await this.salesTeamLookup.click();
+        const rows = this.page.locator('tbody tr');
+        let page = 1;
 
-            for (let page = 1; page <= 20; page++){
-                const rowCount = await rows.count()
+        while (true){
+            const rowCount = await rows.count();
+            console.log(`Lookup page ${page}: ${rowCount} rows`);
 
-                console.log(`Lookup page ${page}: ${rowCount} rows`)
+            for (let i = 0; i < rowCount; i++){
+                const row = rows.nth(i);
+                const salesTeamCell = row.getByText(salesTeam, {exact: true});
 
-                for (let i = 0; i < rowCount; i++){
-                    const row = rows.nth(i)
-                    const salesTeamCell = row.getByText(salesTeam, {exact: true})
-
-                    console.log(`Row ${i}: ${salesTeamCell}`);
-
-                    if(await salesTeamCell.count() > 0){
-                        await row.getByRole('checkbox').check();
-                        await this.selectBtn.click();
-                        return;
-                    }
+                if (await salesTeamCell.count () > 0) {
+                    console.log(`Sales team "${salesTeam}" found on page ${page}`);
+                    await row.getByRole('checkbox').check();
+                    await this.selectBtn.click();
+                    return;
                 }
-                if (
-                    await nextPageBtn.count() === 0 ||
-                    !(await nextPageBtn.isEnabled())
-                ){
-                    throw new Error(
-                        `Sales Team "${salesTeam}" not found. Check logged rows and next button locator.`
-                    );
-                }
-                await nextPageBtn.click()
             }
-
-        throw new Error(`Stopped after 20 pages looking for ${salesTeam}`)
+            const nextPageBtn = this.page.getByRole('button', {
+                name: String(page + 1),
+                exact: true
+            })
+            if(
+                !(await nextPageBtn.isVisible()) ||
+                !(await nextPageBtn.isEnabled())
+            ){
+                break;
+            }
+            await nextPageBtn.click();
+        }
+        throw new Error(
+            `Sales Team "${salesTeam}" not found after searching ${page} pages.`
+        );
     }
-    async selectSalesPerson(salesPerson: string){
+    async selectSalesPerson(salesPerson: string): Promise<void> {
         await this.salesPersonLookup.click()
-        const rows = this.page.locator('tr');
-            const nextPageBtn = this.page.getByRole('button').nth(30)
+        const rows = this.page.locator('tbody tr');
+        let page = 1;
 
-            for (let page = 1; page <= 20; page++){
-                const rowCount = await rows.count()
+        while (true){
+            const rowCount = await rows.count();
 
-                console.log(`Lookup page ${page}: ${rowCount} rows`)
+            console.log(`Lookup page ${page}: ${rowCount} rows`);
 
-                for (let i = 0; i < rowCount; i++){
-                    const row = rows.nth(i)
-                    const salesPersonCell = row.getByText(salesPerson, {exact: true})
+            for (let i = 0; i < rowCount; i++){
+                const row = rows.nth(i);
+                const salesPersonCell = row.getByText(salesPerson, {exact: true})
 
-                    console.log(`Row ${i}: ${salesPersonCell}`);
+                if (await salesPersonCell.count() > 0){
+                    console.log(`Sales Person "${salesPerson}" found on page ${page}`);
 
-                    if(await salesPersonCell.count() > 0){
-                        await row.getByRole('checkbox').check();
-                        await this.selectBtn.click();
-                        return;
-                    }
+                    await row.getByRole('checkbox').check();
+                    await this.selectBtn.click();
+                    return;
                 }
-                if (
-                    await nextPageBtn.count() === 0 ||
-                    !(await nextPageBtn.isEnabled())
-                ){
-                    throw new Error(
-                        `Sales Person "${salesPerson}" not found. Check logged rows and next button locator.`
-                    );
-                }
-                await nextPageBtn.click()
             }
-
-        throw new Error(`Stopped after 20 pages looking for ${salesPerson}`)
+            const nextPageBtn = this.page.getByRole('button', {
+                name: String(page + 1),
+                exact: true
+            });
+            if (
+                !(await nextPageBtn.isVisible()) ||
+                !(await nextPageBtn.isEnabled())
+            ) {
+                break;
+            }
+            await nextPageBtn.click();
+            page++
+        }
+        throw new Error(
+            `Sales Person "${salesPerson}" not found after searching ${page} pages.`
+        )
     }
 
-    async selectConsignee(consignee: string){
+    async selectConsignee(consignee: string): Promise<void> {
         await this.consingneeLookup.click()
-        const rows = this.page.locator('tr');
-            const nextPageBtn = this.page.getByRole('button').nth(25)
+        const rows = this.page.locator('tbody tr');
+        let page = 1;
 
-            for (let page = 1; page <= 20; page++){
-                const rowCount = await rows.count()
+        while(true) {
+            const rowCount = await rows.count();
+            console.log(`Lookup page ${page}: ${rowCount} rows`);
 
-                console.log(`Lookup page ${page}: ${rowCount} rows`)
+            for (let i = 0; i < rowCount; i++){
+                const row = rows.nth(i)
+                const consigeeCell = row.getByText(consignee, {exact: true})
 
-                for (let i = 0; i < rowCount; i++){
-                    const row = rows.nth(i)
-                    const consigneeCell = row.getByText(consignee, {exact: true})
-
-                    console.log(`Row ${i}: ${consigneeCell}`);
-
-                    if(await consigneeCell.count() > 0){
-                        await row.getByRole('checkbox').check();
-                        await this.selectBtn.click();
-                        return;
-                    }
+                if (await consigeeCell.count() > 0) {
+                    console.log(`Consignee "${consignee}" found on page ${page}`)
+                   
+                    await row.getByRole('checkbox').click();
+                    await this.selectBtn.click()
+                    return;
                 }
-                if (
-                    await nextPageBtn.count() === 0 ||
-                    !(await nextPageBtn.isEnabled())
-                ){
-                    throw new Error(
-                        `Consignee "${consignee}" not found. Check logged rows and next button locator.`
-                    );
-                }
-                await nextPageBtn.click()
             }
-
-        throw new Error(`Stopped after 20 pages looking for ${consignee}`)
-    }
-
-    async selectOrderDestination(orderDestination: string){
-        await this.orderDestinationDropdown.click();
-        await this.page.$(`text=${orderDestination}`).then(option => option?.click())
-    }
-
-    async selectDeliveryMethod(deliveryMethod: string){
-        await this.deliveryMethodDropdown.click();
-        await this.page.$(`text=${deliveryMethod}`).then(option => option?.click())
-    }
-
-    async selectPaymentTerms(paymentTerms: string){
-        await this.paymentTermsLookup.click()
-        const rows = this.page.locator('tr');
-            const nextPageBtn = this.page.getByRole('button').nth(25)
-
-            for (let page = 1; page <= 20; page++){
-                const rowCount = await rows.count()
-
-                console.log(`Lookup page ${page}: ${rowCount} rows`)
-
-                for (let i = 0; i < rowCount; i++){
-                    const row = rows.nth(i)
-                    const paymentTermsCell = row.getByText(paymentTerms, {exact: true})
-
-                    console.log(`Row ${i}: ${paymentTermsCell}`);
-
-                    if(await paymentTermsCell.count() > 0){
-                        await row.getByRole('checkbox').check();
-                        await this.selectBtn.click();
-                        return;
-                    }
-                }
-                if (
-                    await nextPageBtn.count() === 0 ||
-                    !(await nextPageBtn.isEnabled())
-                ){
-                    throw new Error(
-                        `Payment terms "${paymentTerms}" not found. Check logged rows and next button locator.`
-                    );
-                }
-                await nextPageBtn.click()
+            const nextPageBtn = this.page.getByRole('button', {
+                name: String(page + 1),
+                exact: true
+            });
+            if (
+                !(await nextPageBtn.isVisible()) ||
+                !(await nextPageBtn.isEnabled())
+            ) {
+                break;
             }
+            await nextPageBtn.click();
+            page++;
+        }
+        throw new Error (
+            `Consignee "${consignee} not found after searching ${page} pages`
+        )
 
-        throw new Error(`Stopped after 20 pages looking for ${paymentTerms}`)
     }
 
     async selectVATClass(vatclass: string){
@@ -238,40 +205,44 @@ export class salesOrderPage{
         await this.remarksInput.fill(remarks)
     }
 
-    async selectCheckedBy(checker: string){
+    async selectCheckerBy(checker: string): Promise<void> {
         await this.checkedByLookup.click()
-        const rows = this.page.locator('tr');
-            const nextPageBtn = this.page.getByRole('button').nth(15)
+            const rows = this.page.locator('tbody tr');
+            let page = 1;
+            
+            while (true) {
+                const rowCount = await rows.count();
+                
+                console.log(`Lookup page ${page}: ${rowCount} rows`);
 
-            for (let page = 1; page <= 20; page++){
-                const rowCount = await rows.count()
+                for (let i = 0; i < rowCount; i++) {
+                    const row = rows.nth(i);
+                    const checkerCell = row.getByText(checker, {exact: true});
 
-                console.log(`Lookup page ${page}: ${rowCount} rows`)
+                    if (await checkerCell.count() > 0){
+                        console.log(`Checker "${checker}" found on page ${page}`)
 
-                for (let i = 0; i < rowCount; i++){
-                    const row = rows.nth(i)
-                    const checkerCell = row.getByText(checker, {exact: true})
-
-                    console.log(`Row ${i}: ${checkerCell}`);
-
-                    if(await checkerCell.count() > 0){
                         await row.getByRole('checkbox').check();
                         await this.selectBtn.click();
                         return;
                     }
                 }
+                const nextPageBtn = this.page.getByRole('button', {
+                    name: String(page + 1),
+                    exact: true
+                });
                 if (
-                    await nextPageBtn.count() === 0 ||
+                    !(await nextPageBtn.isVisible()) ||
                     !(await nextPageBtn.isEnabled())
-                ){
-                    throw new Error(
-                        `Checked By "${checker}" not found. Check logged rows and next button locator.`
-                    );
+                ) {
+                    break;
                 }
-                await nextPageBtn.click()
+                await nextPageBtn.click();
+                page++
             }
-
-        throw new Error(`Stopped after 20 pages looking for ${checker}`)
+        throw new Error(
+            `Checker "${checker}" not found after searching ${page} pages.`
+        );
     }
 }
 

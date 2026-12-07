@@ -48,114 +48,125 @@ export default class creationPurchaseRequestPage{
         this.addRowBtn = page.getByRole('button', { name: 'Add Row' });
     }
 
-    async selectRequesterName(requester: string){
+    async selectRequesterName(requester: string): Promise <void>{
         await this.requesterNameLookup.click()
-            const rows = this.page.locator('tr');
-            const nextPageBtn = this.page.getByRole('button').nth(28);
+            const rows = this.page.locator('tbody tr');
+            let page = 1;
 
-            for (let page = 1; page <= 20; page++) {
-                const rowCount = await rows.count();
-
-                console.log(`Lookup ${page}: ${rowCount} rows`);
-
-                for (let i = 0; i < rowCount; i++) {
-                    const row = rows.nth(i);
-                    const requesterCell = row.getByText(requester, { exact: true });
-
-                    console.log(`row ${i}: ${requesterCell}`);
-
-                    if (await requesterCell.count () > 0 ) {
-                        await row.getByRole('checkbox').check();
-                        await this.selectBtn.click();
-                        return;
-                    }
-                }
-
-                if (
-                    await nextPageBtn.count() === 0 || 
-                    !(await nextPageBtn.isEnabled())
-                ){
-                    throw new Error(
-                        `Requester "${requester}" not found. Check the logged rows and next button locator.`
-                    );
-                }
-
-                await nextPageBtn.click();
-            }
-
-        throw new Error(`Stopped after 20 pages looking for ${requester}`)
-    }
-
-    async selectProject(project: string){
-        await this.projectLookup.click()
-            const rows = this.page.locator('tr');
-            const nextPageBth = this.page.getByRole('button').nth(15);
-
-            for (let page = 1; page <= 20; page++){
-                const rowCount = await rows.count();
-
-                console.log(`Lookup page ${page}: ${rowCount} rows`)
-
-                for (let i = 0; i < rowCount; i++) {
-                    const row = rows.nth(i);
-                    const projectCell = row.getByText( project, {exact: true});
-
-                    console.log(`Row ${i}: ${projectCell}`);
-
-                    if (await projectCell.count() > 0) {
-                        await row.getByRole('checkbox').check();
-                        await this.selectBtn.click();
-                        return;
-                    }
-                }
-                if ( 
-                    await nextPageBth.count() === 0 ||
-                    !(await nextPageBth.isEnabled())
-                ){
-                    throw new Error(
-                        `Project "${project}" not found. Check the logged rows and Next button locator.`
-                    );
-                }
-
-                await nextPageBth.click();
-            }
-        throw new Error(`Stopped after 20 pages looking for ${project}`)
-    }
-    async selectChecker(checker: string){
-        await this.checkedByLookup.click()
-            const rows = this.page.locator('tr');
-            const nextPageBtn = this.page.getByRole('button').nth(15)
-
-            for (let page = 1; page <= 20; page++) {
+            while (true) {
                 const rowCount = await rows.count();
 
                 console.log(`Lookup page ${page}: ${rowCount} rows`);
 
                 for (let i = 0; i < rowCount; i++){
-                    const row = rows.nth(1);
-                    const checkerCell = row.getByText(checker, {exact: true});
+                    const row = rows.nth(i)
+                    const requesterCell = row.getByText(requester, { exact: true});
 
-                    console.log(`Row ${i}: ${checkerCell}`);
+                    if (await requesterCell.count() > 0) {
+                        console.log(`Requester "${requester}" found on page ${page}`);
 
-                    if (await checkerCell.count() > 0){
                         await row.getByRole('checkbox').check();
                         await this.selectBtn.click();
                         return;
                     }
                 }
-                if (
-                    await nextPageBtn.count() ===0 ||
-                    !(await nextPageBtn.isEnabled())
-                ){
-                    throw new Error(
-                        `Checker "${checker}" not found. Check the logged rows and next button locator.`
-                    );
-                }
-                await nextPageBtn.click();
+
+            const nextPageBtn = this.page.getByRole('button', {
+                name: String(page + 1),
+                exact: true
+            });
+            if (
+                !(await nextPageBtn.isVisible()) ||
+                !(await nextPageBtn.isEnabled())
+            ) {
+                break;
             }
-        throw new Error(`Stopped after 20 pages for looking ${checker}.`)
+            await nextPageBtn.click();
+            page++
+        }
+        throw new Error(
+            `Requester "${requester}" not found after searching ${page} pages.`
+        );
     }
 
+    async selectProject(project: string): Promise<void> {
+        await this.projectLookup.click()
+        const rows = this.page.locator ('tbody tr');
+        let page = 1;
+
+        while (true) {
+            const rowCount = await rows.count();
+
+            console.log(`Lookup page ${page}: ${rowCount} rows`);
+
+            for ( let i = 0; i < rowCount; i++) {
+                const row = rows.nth(i)
+                const projectCell = row.getByText(project, {exact: true})
+
+                if (await projectCell.count() > 0) {
+                    console.log(`Project "${project}" found on page ${page}`)
+
+                    await row.getByRole('checkbox').check();
+                    await this.selectBtn.click();
+                    return;
+                }
+            }
+            const nextPageBtn = this.page.getByRole('button', {
+                name: String(page + 1)
+            });
+            if (
+                !(await nextPageBtn.isVisible()) ||
+                !(await nextPageBtn.isEnabled())
+            ) {
+                break;
+            }
+            await nextPageBtn.click();
+            page++
+        }
+        throw new Error (
+            `Project "${project}" not found after searching ${page} pages,`
+        );
+    }
+    async selectChecker(checker: string): Promise<void> {
+        await this.checkedByLookup.click()
+            const rows = this.page.locator('tbody tr');
+            let page = 1;
+            
+            while (true) {
+                const rowCount = await rows.count();
+                
+                console.log(`Lookup page ${page}: ${rowCount} rows`);
+
+                for (let i = 0; i < rowCount; i++) {
+                    const row = rows.nth(i);
+                    const checkerCell = row.getByText(checker, {exact: true});
+
+                    if (await checkerCell.count() > 0){
+                        console.log(`Checker "${checker}" found on page ${page}`)
+
+                        await row.getByRole('checkbox').check();
+                        await this.selectBtn.click();
+                        return;
+                    }
+                }
+                const nextPageBtn = this.page.getByRole('button', {
+                    name: String(page + 1),
+                    exact: true
+                });
+                if (
+                    !(await nextPageBtn.isVisible()) ||
+                    !(await nextPageBtn.isEnabled())
+                ) {
+                    break;
+                }
+                await nextPageBtn.click();
+                page++
+            }
+        throw new Error(
+            `Checker "${checker}" not found after searching ${page} pages.`
+        );
+    }
+    
     // async selectItem(item: string){
     //     await this.itemsLookup.click()
     //     await this.page

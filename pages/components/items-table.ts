@@ -61,45 +61,51 @@ export class ItemsTableComponent {
         await this.addRowBtn.click();
     }
 
-    async selectItems(index: number, item: string) {
+    async selectItems(index: number, item: string): Promise<void> {
         await this.getItemLookup(index).click();
 
         // TODO: Replace with a locator scoped to the lookup table
-        const rows = this.page.locator('tr');
-        const nextPageBtn = this.page.getByRole('button').nth(32);
+        const rows = this.page.locator(' tbody tr');
+        let page = 1;
 
-        for (let page = 1; page <= 20; page++) {
+        while (true) {
             const rowCount = await rows.count();
-
             console.log(`Lookup page ${page}: ${rowCount} rows`);
 
-            for (let i = 0; i < rowCount; i++) {
-                const row = rows.nth(i);
-                const text = await row.innerText();
+            for (let i = 1; i <= rowCount; i++) {
+                const row = await rows.nth(i);
+                const itemCell = row.getByText(item, {exact: true});
 
-                console.log(`Row ${i}: ${text}`);
+                if (await itemCell.count() > 0) {
+                    console.log(`Item "${item}" found on page ${page}`)
 
-                if (text.includes(item)) {
                     await row.getByRole('checkbox').check();
                     await this.selectBtn.click();
                     return;
                 }
-            }
 
-            if (
-                await nextPageBtn.count() === 0 ||
-                !(await nextPageBtn.isEnabled())
-            ) {
-                throw new Error(
-                    `Item "${item}" not found. Check the logged rows and Next button locator.`
-                );
-            }
-
-            await nextPageBtn.click();
         }
 
-        throw new Error(`Stopped after 20 pages looking for "${item}".`);
+        const nextPageBtn = this.page.getByRole('button', {
+            name: String(page + 1),
+            exact: true
+        });
+
+        if (
+            !(await nextPageBtn.isVisible()) ||
+            !(await nextPageBtn.isEnabled())
+        ) {
+            break;
+        }
+
+        await nextPageBtn.click();
+
+        page++
     }
+    throw new Error(
+        `Items "${item}" not found after searching ${page} pages`
+    );
+}
 
     // async fillQuantity(index: number, quantity: number): Promise<void>{
     //     const qtyCell = this.getRow(index).getByRole('cell').nth(4);
