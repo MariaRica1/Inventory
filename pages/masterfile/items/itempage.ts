@@ -1,6 +1,6 @@
 import { Page , Locator } from '@playwright/test'
 
-export class itemsPage{
+export default class itemsPage{
     readonly page: Page;
     readonly itemCodeinput: Locator;
     readonly barcodeInput: Locator;
@@ -64,147 +64,163 @@ export class itemsPage{
     async inputName(name: string){
         await this.nameInput.fill(name)
     }
-    async selectCategory(category: string){
-        await this.categoryLookup.click();
-            const rows = this.page.locator('tr');
-            const nextPageBtn = this.page.getByRole('button').nth(15)
-
-            for (let page = 1; page <= 20; page++){
-                const rowCount = await rows.count()
-
-                console.log(`Lookup page ${page}: ${rowCount} rows`)
-
-                for (let i = 0; i < rowCount; i++){
-                    const row = rows.nth(i)
-                    const categoryCell = row.getByText(category, {exact: true})
-
-                    console.log(`Row ${i}: ${categoryCell}`);
-
-                    if(await categoryCell.count() > 0){
-                        await row.getByRole('checkbox').check();
-                        await this.selectButton.click();
-                        return;
-                    }
-                }
-                if (
-                    await nextPageBtn.count() === 0 ||
-                    !(await nextPageBtn.isEnabled())
-                ){
-                    throw new Error(
-                        `Category "${category}" not found. Check logged rows and next button locator.`
-                    );
-                }
-                await nextPageBtn.click()
-            }
-
-        throw new Error(`Stopped after 20 pages looking for ${category}`)
-    }
-    async selectGroup(group: string){
-        await this.groupLookup.click()
-            const rows = this.page.locator('tr');
-            const nextPageBtn = this.page.getByRole('button').nth(15)
-
-            for (let page = 1; page <= 20; page++){
-                const rowCount = await rows.count()
-
-                console.log(`Lookup page ${page}: ${rowCount} rows`)
-
-                for (let i = 0; i < rowCount; i++){
-                    const row = rows.nth(i)
-                    const groupCell = row.getByText(group, {exact: true})
-
-                    console.log(`Row ${i}: ${groupCell}`);
-
-                    if(await groupCell.count() > 0){
-                        await row.getByRole('checkbox').check();
-                        await this.selectButton.click();
-                        return;
-                    }
-                }
-                if (
-                    await nextPageBtn.count() === 0 ||
-                    !(await nextPageBtn.isEnabled())
-                ){
-                    throw new Error(
-                        `Group "${group}" not found. Check logged rows and next button locator.`
-                    );
-                }
-                await nextPageBtn.click()
-            }
-
-        throw new Error(`Stopped after 20 pages looking for ${group}`)
-    } 
-    async selectSubgroup(subgroup: string){
-        await this.subgroupLookup.click()
-            const rows = this.page.locator('tr');
-            const nextPageBtn = this.page.getByRole('button').nth(15)
-
-            for (let page = 1; page <= 20; page++){
-                const rowCount = await rows.count()
-
-                console.log(`Lookup page ${page}: ${rowCount} rows`)
-
-                for (let i = 0; i < rowCount; i++){
-                    const row = rows.nth(i)
-                    const subgroupCell = row.getByText(subgroup, {exact: true})
-
-                    console.log(`Row ${i}: ${subgroupCell}`);
-
-                    if(await subgroupCell.count() > 0){
-                        await row.getByRole('checkbox').check();
-                        await this.selectButton.click();
-                        return;
-                    }
-                }
-                if (
-                    await nextPageBtn.count() === 0 ||
-                    !(await nextPageBtn.isEnabled())
-                ){
-                    throw new Error(
-                        `Subgroup "${subgroup}" not found. Check logged rows and next button locator.`
-                    );
-                }
-                await nextPageBtn.click()
-            }
-
-        throw new Error(`Stopped after 20 pages looking for ${subgroup}`)
-    }
-    async selectBrand(brand: string){
-        await this.brandLookup.click()
-            const rows = this.page.locator('tr');
-            const nextPageBtn = this.page.getByRole('button').nth(15);
-
-            for (let page = 1; page <= 20; page++) {
+    async selectCategory(category: string): Promise<void> {
+        await this.categoryLookup.click()
+            const rows = this.page.locator('tbody tr');
+            let page = 1;
+            
+            while (true) {
                 const rowCount = await rows.count();
-
+                
                 console.log(`Lookup page ${page}: ${rowCount} rows`);
 
                 for (let i = 0; i < rowCount; i++) {
                     const row = rows.nth(i);
-                    const brandCell = row.getByText(brand, { exact: true });
+                    const categoryCell = row.getByText(category, {exact: true});
 
-                    console.log(`Row ${i}: ${brandCell}`);
+                    if (await categoryCell.count() > 0){
+                        console.log(`Category "${category}" found on page ${page}`)
 
-                    if (await brandCell.count() > 0) {
                         await row.getByRole('checkbox').check();
                         await this.selectButton.click();
                         return;
                     }
                 }
-
+                const nextPageBtn = this.page.getByRole('button', {
+                    name: String(page + 1),
+                    exact: true
+                });
                 if (
-                    await nextPageBtn.count() === 0 ||
+                    !(await nextPageBtn.isVisible()) ||
                     !(await nextPageBtn.isEnabled())
                 ) {
-                    throw new Error(
-                        `Brand "${brand}" not found. Check the logged rows and Next button locator.`
-                    );
+                    break;
                 }
-
                 await nextPageBtn.click();
+                page++
             }
+        throw new Error(
+            `Category "${category}" not found after searching ${page} pages.`
+        );
+    }
+    async selectGroup(group: string): Promise<void> {
+        await this.groupLookup.click()
+            const rows = this.page.locator('tbody tr');
+            let page = 1;
+            
+            while (true) {
+                const rowCount = await rows.count();
+                
+                console.log(`Lookup page ${page}: ${rowCount} rows`);
 
-        throw new Error(`Stopped after 20 pages looking for "${brand}".`);
+                for (let i = 0; i < rowCount; i++) {
+                    const row = rows.nth(i);
+                    const groupCell = row.getByText(group, {exact: true});
+
+                    if (await groupCell.count() > 0){
+                        console.log(`Group "${group}" found on page ${page}`)
+
+                        await row.getByRole('checkbox').check();
+                        await this.selectButton.click();
+                        return;
+                    }
+                }
+                const nextPageBtn = this.page.getByRole('button', {
+                    name: String(page + 1),
+                    exact: true
+                });
+                if (
+                    !(await nextPageBtn.isVisible()) ||
+                    !(await nextPageBtn.isEnabled())
+                ) {
+                    break;
+                }
+                await nextPageBtn.click();
+                page++
+            }
+        throw new Error(
+            `Group "${group}" not found after searching ${page} pages.`
+        );
+    }
+
+    async selectSubgroup(subgroup: string): Promise<void> {
+        await this.subgroupLookup.click()
+            const rows = this.page.locator('tbody tr');
+            let page = 1;
+            
+            while (true) {
+                const rowCount = await rows.count();
+                
+                console.log(`Lookup page ${page}: ${rowCount} rows`);
+
+                for (let i = 0; i < rowCount; i++) {
+                    const row = rows.nth(i);
+                    const subgroupCell = row.getByText(subgroup, {exact: true});
+
+                    if (await subgroupCell.count() > 0){
+                        console.log(`Subgroup "${subgroup}" found on page ${page}`)
+
+                        await row.getByRole('checkbox').check();
+                        await this.selectButton.click();
+                        return;
+                    }
+                }
+                const nextPageBtn = this.page.getByRole('button', {
+                    name: String(page + 1),
+                    exact: true
+                });
+                if (
+                    !(await nextPageBtn.isVisible()) ||
+                    !(await nextPageBtn.isEnabled())
+                ) {
+                    break;
+                }
+                await nextPageBtn.click();
+                page++
+            }
+        throw new Error(
+            `Subgroup "${subgroup}" not found after searching ${page} pages.`
+        );
+    }
+
+    async selectBrand(brand: string): Promise<void> {
+        await this.brandLookup.click()
+            const rows = this.page.locator('tbody tr');
+            let page = 1;
+            
+            while (true) {
+                const rowCount = await rows.count();
+                
+                console.log(`Lookup page ${page}: ${rowCount} rows`);
+
+                for (let i = 0; i < rowCount; i++) {
+                    const row = rows.nth(i);
+                    const brandCell = row.getByText(brand, {exact: true});
+
+                    if (await brandCell.count() > 0){
+                        console.log(`Brand "${brand}" found on page ${page}`)
+
+                        await row.getByRole('checkbox').check();
+                        await this.selectButton.click();
+                        return;
+                    }
+                }
+                const nextPageBtn = this.page.getByRole('button', {
+                    name: String(page + 1),
+                    exact: true
+                });
+                if (
+                    !(await nextPageBtn.isVisible()) ||
+                    !(await nextPageBtn.isEnabled())
+                ) {
+                    break;
+                }
+                await nextPageBtn.click();
+                page++
+            }
+        throw new Error(
+            `Brand "${brand}" not found after searching ${page} pages.`
+        );
     }
     async inputColor(color: string){
         await this.colorInput.fill(color)
@@ -213,40 +229,44 @@ export class itemsPage{
     async inputWeight(weight: number){
         await this.weightInput.fill(weight.toString())
     } 
-    async selectGrade(grade: string){
+    async selectGrade(grade: string): Promise<void> {
         await this.gradeLookup.click()
-            const rows = this.page.locator('tr');
-            const nextPageBtn = this.page.getByRole('button').nth(15)
+            const rows = this.page.locator('tbody tr');
+            let page = 1;
+            
+            while (true) {
+                const rowCount = await rows.count();
+                
+                console.log(`Lookup page ${page}: ${rowCount} rows`);
 
-            for (let page = 1; page <= 20; page++){
-                const rowCount = await rows.count()
+                for (let i = 0; i < rowCount; i++) {
+                    const row = rows.nth(i);
+                    const gradeCell = row.getByText(grade, {exact: true});
 
-                console.log(`Lookup page ${page}: ${rowCount} rows`)
+                    if (await gradeCell.count() > 0){
+                        console.log(`Checker "${grade}" found on page ${page}`)
 
-                for (let i = 0; i < rowCount; i++){
-                    const row = rows.nth(i)
-                    const gradeCell = row.getByText(grade, {exact: true})
-
-                    console.log(`Row ${i}: ${gradeCell}`);
-
-                    if(await gradeCell.count() > 0){
                         await row.getByRole('checkbox').check();
                         await this.selectButton.click();
                         return;
                     }
                 }
+                const nextPageBtn = this.page.getByRole('button', {
+                    name: String(page + 1),
+                    exact: true
+                });
                 if (
-                    await nextPageBtn.count() === 0 ||
+                    !(await nextPageBtn.isVisible()) ||
                     !(await nextPageBtn.isEnabled())
-                ){
-                    throw new Error(
-                        `Grade "${grade}" not found. Check logged rows and next button locator.`
-                    );
+                ) {
+                    break;
                 }
-                await nextPageBtn.click()
+                await nextPageBtn.click();
+                page++
             }
-
-        throw new Error(`Stopped after 20 pages looking for ${grade}`)
+        throw new Error(
+            `Grade "${grade}" not found after searching ${page} pages.`
+        );
     }
     async inputProductCode(productcode: string){
         await this.productCodeInput.fill(productcode)
@@ -254,40 +274,44 @@ export class itemsPage{
     async inputSupplierCode(suppliercode: string){
         await this.supplierCodeInput.fill(suppliercode)
     }
-    async selectUOM(uom: string){
+    async selectUOM(UOM: string): Promise<void> {
         await this.UOMLookup.click()
-            const rows = this.page.locator('tr');
-            const nextPageBtn = this.page.getByRole('button').nth(15)
+            const rows = this.page.locator('tbody tr');
+            let page = 1;
+            
+            while (true) {
+                const rowCount = await rows.count();
+                
+                console.log(`Lookup page ${page}: ${rowCount} rows`);
 
-            for (let page = 1; page <= 20; page++){
-                const rowCount = await rows.count()
+                for (let i = 0; i < rowCount; i++) {
+                    const row = rows.nth(i);
+                    const UOMCell = row.getByText(UOM, {exact: true});
 
-                console.log(`Lookup page ${page}: ${rowCount} rows`)
+                    if (await UOMCell.count() > 0){
+                        console.log(`UOM "${UOM}" found on page ${page}`)
 
-                for (let i = 0; i < rowCount; i++){
-                    const row = rows.nth(i)
-                    const uomCell = row.getByText(uom, {exact: true})
-
-                    console.log(`Row ${i}: ${uomCell}`);
-
-                    if(await uomCell.count() > 0){
                         await row.getByRole('checkbox').check();
                         await this.selectButton.click();
                         return;
                     }
                 }
+                const nextPageBtn = this.page.getByRole('button', {
+                    name: String(page + 1),
+                    exact: true
+                });
                 if (
-                    await nextPageBtn.count() === 0 ||
+                    !(await nextPageBtn.isVisible()) ||
                     !(await nextPageBtn.isEnabled())
-                ){
-                    throw new Error(
-                        `UOM "${uom}" not found. Check logged rows and next button locator.`
-                    );
+                ) {
+                    break;
                 }
-                await nextPageBtn.click()
+                await nextPageBtn.click();
+                page++
             }
-
-        throw new Error(`Stopped after 20 pages looking for ${uom}`)
+        throw new Error(
+            `UOM "${UOM}" not found after searching ${page} pages.`
+        );
     }
     async selectEWT(ewt: string): Promise<void> {
         await this.EWTClassLookUp.click();

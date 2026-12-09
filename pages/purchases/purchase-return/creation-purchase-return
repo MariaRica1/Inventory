@@ -1,0 +1,155 @@
+import { Page, Locator } from "@playwright/test";
+
+export default class creationPurchaseReturnPage {
+    readonly page: Page;
+    readonly documentNoField: Locator
+    readonly purchaseReturnDateField: Locator;
+    readonly statusField: Locator;
+    readonly supplierLookup: Locator;
+    readonly purchaseOrderNoLookup: Locator;
+    readonly warehouseLookup: Locator;
+    readonly currencyfield: Locator;
+    readonly referenceNoInput: Locator;
+    readonly checkedByLookup: Locator;
+    readonly remarksInput: Locator;
+    readonly closeBtn: Locator;
+    readonly selectBtn: Locator;
+
+
+    constructor (page: Page){
+        this.page = page;
+        this.documentNoField = page.getByRole('textbox', { name: 'Document No.' });
+        this.purchaseReturnDateField = page.getByRole('textbox', { name: 'Purchase Return Date *' });
+        this.statusField = page.getByRole('textbox').nth(4);
+        this.supplierLookup = page.getByPlaceholder('Select supplier');
+        this.purchaseOrderNoLookup = page.getByPlaceholder('Select purchase order no.');
+        this.warehouseLookup = page.getByPlaceholder('Select warehouse');
+        this.currencyfield = page.getByRole('textbox', { name: 'Currency' });
+        this.referenceNoInput = page.getByPlaceholder('Enter reference no.');
+        this.checkedByLookup = page.getByPlaceholder('Select checker');
+        this.remarksInput = page.getByPlaceholder('Enter remarks');
+        this.closeBtn = page.getByRole('button', { name: 'CLOSE' });
+        this.selectBtn = page.getByRole('button', { name: 'SELECT' });
+    }
+
+    async selectSupplier(supplier: string): Promise<void> {
+        await this.supplierLookup.click();
+        const rows = this.page.locator('tbody tr');
+        let page = 1;
+
+        while (true) {
+            const rowCount = await rows.count();
+            console.log(`Lookup page ${page}: ${rowCount} rows`);
+
+            for (let i = 0; i < rowCount; i++) {
+                const row = rows.nth(i);
+                const supplierCell = row.getByText(supplier, { exact: true });
+
+                if (await supplierCell.count() > 0) {
+                    console.log(`Supplier "${supplier}" found on page ${page}`);
+                    await row.getByRole('checkbox').check();
+                    await this.selectBtn.click();
+                    return;
+                }
+
+            }
+            const nextPageBtn = this.page.getByRole('button', {
+                name: String(page + 1),
+                exact: true
+            });
+            if (
+                !(await nextPageBtn.isVisible()) ||
+                !(await nextPageBtn.isEnabled())
+            ) {
+                break;
+            }
+            await nextPageBtn.click();
+            page++;
+        }
+        throw new Error(
+            `Supplier "${supplier}" not found after searching ${page} pages.`   
+        )
+    }
+
+    async selectPurchaseOrderNo(purchaseOrderNo: string): Promise<void> {
+        await this.purchaseOrderNoLookup.click();
+        const rows = this.page.locator('tbody tr');
+        let page = 1;
+
+        while (true) {
+            const rowCount = await rows.count();
+            console.log(`Lookup page ${page}: ${rowCount} rows`);
+
+            for (let i = 0; i < rowCount; i++) {
+                const row = rows.nth(i);
+                const purchaseOrderNoCell = row.getByText(purchaseOrderNo, { exact: true });
+
+                if (await purchaseOrderNoCell.count() > 0) {
+                    console.log(`Purchase Order No "${purchaseOrderNo}" found on page ${page}`);
+                    await row.getByRole('checkbox').check();
+                    await this.selectBtn.click();
+                    return;
+                }   
+
+            }
+            const nextPageBtn = this.page.getByRole('button', {
+                name: String(page + 1),
+                exact: true
+            });
+            if (
+                !(await nextPageBtn.isVisible()) ||
+                !(await nextPageBtn.isEnabled())
+            ) {
+                break;
+            }
+            await nextPageBtn.click();
+            page++;
+        }
+        throw new Error(
+            `Purchase Order No "${purchaseOrderNo}" not found after searching ${page} pages.`
+        );
+    }
+
+    async selectWarehouse(warehouse: string): Promise<void> {
+        await this.warehouseLookup.click();
+        const rows = this.page.locator('tbody tr');
+        let page = 1;
+
+        while (true) {
+            const rowCount = await rows.count();
+            console.log(`Lookup page ${page}: ${rowCount} rows`);
+
+            for (let i = 0; i < rowCount; i++) {
+                const row = rows.nth(i);
+                const warehouseCell = row.getByText(warehouse, { exact: true });
+
+                if (await warehouseCell.count() > 0) {
+                    console.log(`Warehouse "${warehouse}" found on page ${page}`);
+                    await row.getByRole('checkbox').check();
+                    await this.selectBtn.click();
+                    return;
+                }
+
+            }
+            const nextPageBtn = this.page.getByRole('button', {
+                name: String(page + 1),
+                exact: true
+            });
+            if (
+                !(await nextPageBtn.isVisible()) ||
+                !(await nextPageBtn.isEnabled())
+            ) {
+                break;
+            }
+            await nextPageBtn.click();
+            page++;
+        }
+        throw new Error(
+            `Warehouse "${warehouse}" not found after searching ${page} pages.`
+        );
+    }
+
+    
+    
+
+}

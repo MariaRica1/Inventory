@@ -237,7 +237,7 @@ export default class creationProformaInvoicePage{
         )
     }
 
-    async selectCountryOrigin (country: string){
+    async selectCountryOrigin (country: string) {
         await this.countryOfOriginDropdown.click();
         await this.page.$(`text${country}`).then(option => option?.click());
     }
