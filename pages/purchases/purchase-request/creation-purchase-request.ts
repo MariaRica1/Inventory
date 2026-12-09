@@ -166,6 +166,16 @@ export default class creationPurchaseRequestPage{
             `Checker "${checker}" not found after searching ${page} pages.`
         );
     }
+
+    async inputReferenceNo(referenceNo: string | number){
+        await this.remarksInput.fill(referenceNo.toString());
+    }
+
+    async inputRemarks(remarks: string){
+        await this.remarksInput.fill(remarks);
+    }
+       
+       
     
     // async selectItem(item: string){
     //     await this.itemsLookup.click()
