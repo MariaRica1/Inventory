@@ -1,4 +1,3 @@
-
 import { Locator, Page } from '@playwright/test';
 
 export class ItemsTableComponent {
@@ -13,7 +12,7 @@ export class ItemsTableComponent {
     readonly particularInput: Locator;
     readonly QTYInput: Locator;
 
-    // Column header locators
+    // Column-header locators
     readonly unitCostInput: Locator;
     readonly unitPriceInput: Locator;
     readonly totalCostInput: Locator;
@@ -25,8 +24,9 @@ export class ItemsTableComponent {
     readonly UOMField: Locator;
     readonly discountInput: Locator;
     readonly packagingQTYInput: Locator;
+    readonly lineTotalField: Locator;
 
-    // Row action locators
+    // Row-action locators (first row defaults; use getter methods for other rows)
     readonly docIcon: Locator;
     readonly trashIcon: Locator;
 
@@ -40,23 +40,18 @@ export class ItemsTableComponent {
     constructor(page: Page, itemsTable?: Locator) {
         this.page = page;
 
-        // Use the supplied table locator when the page contains multiple tables.
-        // Otherwise, identify the table through its Qty column.
-        this.itemsTable =
-            itemsTable ??
-            page.locator('table').filter({
-                has: page.getByRole('columnheader', {
-                    name: /^(Qty|QTY|Quantity)$/i
-                })
-            }).first();
+        // Prefer passing the exact items table when the page contains multiple tables.
+        this.itemsTable = itemsTable ?? page.locator('table').filter({
+            has: page.locator('th, [role="columnheader"]').filter({
+                hasText: /^\s*(Qty|QTY|Quantity)\s*$/i
+            })
+        }).first();
 
         this.itemsRows = this.itemsTable.locator('tbody tr');
 
         // General locators
         this.itemsLookup = this.itemsRows.first().getByRole('button').first();
-        this.particularInput = this.itemsTable.getByPlaceholder(
-            'Enter particulars'
-        );
+        this.particularInput = this.itemsTable.getByPlaceholder('Enter particulars');
         this.QTYInput = this.itemsTable.locator(
             'tbody tr input.mantine-NumberInput-input'
         );
@@ -66,18 +61,17 @@ export class ItemsTableComponent {
         this.unitPriceInput = this.getColumnHeader('Unit Price');
         this.totalCostInput = this.getColumnHeader('Total Cost');
         this.totalPriceInput = this.getColumnHeader('Total Price');
-
-        this.VATAmountField = this.getColumnHeader('VAT');
+        this.VATAmountField = this.getColumnHeader(/^(VAT|VAT Amount)$/i);
         this.VATClassField = this.getColumnHeader('VAT Class');
-
         this.EWTAmountField = this.getColumnHeader('EWT Amount');
         this.EWTClassLookup = this.getColumnHeader('EWT Class');
-
-        this.UOMField = this.getColumnHeader('UOM');
+        this.UOMField = this.getColumnHeader(/^(UOM|Unit of Measure)$/i);
         this.discountInput = this.getColumnHeader('Discount');
-
         this.packagingQTYInput = this.getColumnHeader(
-            /Packaging\s*(Qty|QTY|Quantity)/i
+            /^Packaging\s*(Qty|QTY|Quantity)$/i
+        );
+        this.lineTotalField = this.getColumnHeader(
+            /^(Line Total|Line Amount)$/i
         );
 
         // Row actions
@@ -89,24 +83,13 @@ export class ItemsTableComponent {
             name: 'SELECT',
             exact: true
         });
-
-        this.closeBtn = page.getByRole('button', {
-            name: 'Close'
-        });
-
-        this.saveBtn = page.getByRole('button', {
-            name: 'Save'
-        });
-
-        this.addRowBtn = page.getByRole('button', {
-            name: 'Add Row'
-        });
-
-        this.secondaryUOMDropdown =
-            this.itemsTable.getByPlaceholder('Select UOM');
+        this.closeBtn = page.getByRole('button', { name: 'Close' });
+        this.saveBtn = page.getByRole('button', { name: 'Save' });
+        this.addRowBtn = page.getByRole('button', { name: 'Add Row' });
+        this.secondaryUOMDropdown = this.itemsTable.getByPlaceholder('Select UOM');
     }
 
-    // =========================================
+        // =========================================
     // TABLE HELPERS
     // =========================================
 
@@ -117,59 +100,53 @@ export class ItemsTableComponent {
         });
     }
 
-    private normalizeText(text: string): string {
-        return text.replace(/\s+/g, ' ').trim().toLowerCase();
+    private normalizeText(value: string): string {
+        return value.replace(/\s+/g, ' ').trim().toLowerCase();
     }
 
-    private async getColumnIndex(
-        ...columnNames: string[]
-    ): Promise<number> {
+    private async getColumnIndex(...columnNames: string[]): Promise<number> {
         const headers = await this.itemsTable
             .getByRole('columnheader')
             .allTextContents();
 
-        const normalizedNames = columnNames.map(name =>
-            this.normalizeText(name)
+        const acceptedNames = columnNames.map(name => this.normalizeText(name));
+        const index = headers.findIndex(header =>
+            acceptedNames.includes(this.normalizeText(header))
         );
 
-        const columnIndex = headers.findIndex(header =>
-            normalizedNames.includes(this.normalizeText(header))
-        );
-
-        if (columnIndex === -1) {
-            throw new Error(
-                `Column not found: ${columnNames.join(' / ')}`
-            );
+        if (index === -1) {
+            throw new Error(`Column not found: ${columnNames.join(' / ')}`);
         }
 
-        return columnIndex;
+        return index;
     }
 
     getRow(index: number): Locator {
-        if (index < 0) {
-            throw new Error('Row index cannot be negative.');
+        if (!Number.isInteger(index) || index < 0) {
+            throw new Error(`Invalid row index: ${index}. Use a zero-based index.`);
         }
-
         return this.itemsRows.nth(index);
     }
 
-    private async getCell(
-        index: number,
-        ...columnNames: string[]
-    ): Promise<Locator> {
+    private async getCell(index: number, ...columnNames: string[]): Promise<Locator> {
         const columnIndex = await this.getColumnIndex(...columnNames);
-
-        const cell = this.getRow(index)
-            .getByRole('cell')
-            .nth(columnIndex);
+        const cell = this.getRow(index).getByRole('cell').nth(columnIndex);
 
         if (await cell.count() === 0) {
             throw new Error(
-                `Cell not found for row ${index + 1}, column ${columnNames.join(' / ')}`
+                `Cell not found in row ${index + 1}, column ${columnNames.join(' / ')}.`
             );
         }
 
         return cell;
+    }
+
+    getItemLookup(index: number): Locator {
+        return this.getRow(index).getByRole('button').first();
+    }
+
+    getParticularInput(index: number): Locator {
+        return this.getRow(index).getByPlaceholder('Enter particulars');
     }
 
     async getQTYInput(index: number): Promise<Locator> {
@@ -186,16 +163,6 @@ export class ItemsTableComponent {
         return this.getCell(index, 'UOM', 'Unit of Measure');
     }
 
-    getItemLookup(index: number): Locator {
-        return this.getRow(index).getByRole('button').first();
-    }
-
-    getParticularInput(index: number): Locator {
-        return this.getRow(index).getByPlaceholder(
-            'Enter particulars'
-        );
-    }
-
     getDocIcon(index: number): Locator {
         return this.getRow(index).getByRole('button').nth(1);
     }
@@ -208,6 +175,38 @@ export class ItemsTableComponent {
         return this.itemsRows.count();
     }
 
+    // Read a cell's displayed value. Handles text and input-based calculated fields.
+    private async readCellValue(index: number, ...columnNames: string[]): Promise<string> {
+        const cell = await this.getCell(index, ...columnNames);
+        const input = cell.locator('input, textarea').first();
+
+        if (await input.count() > 0) {
+            return input.inputValue();
+        }
+
+        return (await cell.innerText()).trim();
+    }
+
+    async getLineTotal(index: number): Promise<string> {
+        return this.readCellValue(index, 'Line Total', 'Line Amount');
+    }
+
+    async getTotalCost(index: number): Promise<string> {
+        return this.readCellValue(index, 'Total Cost');
+    }
+
+    async getTotalPrice(index: number): Promise<string> {
+        return this.readCellValue(index, 'Total Price');
+    }
+
+    async getVATAmount(index: number): Promise<string> {
+        return this.readCellValue(index, 'VAT Amount', 'VAT');
+    }
+
+    async getEWTAmount(index: number): Promise<string> {
+        return this.readCellValue(index, 'EWT Amount');
+    }
+
     // =========================================
     // GENERIC INPUT HELPER
     // =========================================
@@ -218,23 +217,18 @@ export class ItemsTableComponent {
         value: string | number
     ): Promise<void> {
         const cell = await this.getCell(index, ...columnNames);
+        const inputSelector =
+            'input:not([type="hidden"]):not([type="checkbox"]), textarea, [contenteditable="true"]';
+        let input = cell.locator(inputSelector).first();
 
-        let input = cell.locator(
-            'input:not([type="hidden"]):not([type="checkbox"]), textarea, [contenteditable="true"]'
-        ).first();
-
-        // Some table cells become editable only after clicking.
         if (await input.count() === 0) {
             await cell.click();
-
-            input = cell.locator(
-                'input:not([type="hidden"]):not([type="checkbox"]), textarea, [contenteditable="true"]'
-            ).first();
+            input = cell.locator(inputSelector).first();
         }
 
         if (await input.count() === 0) {
             throw new Error(
-                `Editable input not found in column "${columnNames.join(' / ')}", row ${index + 1}.`
+                `Editable input not found in row ${index + 1}, column ${columnNames.join(' / ')}.`
             );
         }
 
@@ -257,61 +251,27 @@ export class ItemsTableComponent {
     // FILL TABLE FIELDS
     // =========================================
 
-    async fillParticular(
-        index: number,
-        particular: string
-    ): Promise<void> {
+    async fillParticular(index: number, particular: string): Promise<void> {
         await this.getParticularInput(index).fill(particular);
     }
 
-    async fillQuantity(
-        index: number,
-        quantity: number
-    ): Promise<void> {
-        await this.fillColumn(
-            index,
-            ['Qty', 'QTY', 'Quantity'],
-            quantity
-        );
+    async fillQuantity(index: number, quantity: number): Promise<void> {
+        await this.fillColumn(index, ['Qty', 'QTY', 'Quantity'], quantity);
     }
 
-    async fillDiscount(
-        index: number,
-        discount: number
-    ): Promise<void> {
-        await this.fillColumn(
-            index,
-            ['Discount'],
-            discount
-        );
+    async fillDiscount(index: number, discount: number): Promise<void> {
+        await this.fillColumn(index, ['Discount'], discount);
     }
 
-    async fillUnitCost(
-        index: number,
-        unitCost: number
-    ): Promise<void> {
-        await this.fillColumn(
-            index,
-            ['Unit Cost'],
-            unitCost
-        );
+    async fillUnitCost(index: number, unitCost: number): Promise<void> {
+        await this.fillColumn(index, ['Unit Cost'], unitCost);
     }
 
-    async fillUnitPrice(
-        index: number,
-        unitPrice: number
-    ): Promise<void> {
-        await this.fillColumn(
-            index,
-            ['Unit Price'],
-            unitPrice
-        );
+    async fillUnitPrice(index: number, unitPrice: number): Promise<void> {
+        await this.fillColumn(index, ['Unit Price'], unitPrice);
     }
 
-    async fillPackagingQuantity(
-        index: number,
-        quantity: number
-    ): Promise<void> {
+    async fillPackagingQuantity(index: number, quantity: number): Promise<void> {
         await this.fillColumn(
             index,
             ['Packaging Qty', 'Packaging QTY', 'Packaging Quantity'],
@@ -319,26 +279,12 @@ export class ItemsTableComponent {
         );
     }
 
-    async fillVATAmount(
-        index: number,
-        amount: number
-    ): Promise<void> {
-        await this.fillColumn(
-            index,
-            ['VAT Amount', 'VAT'],
-            amount
-        );
+     async fillVATAmount(index: number, amount: number): Promise<void> {
+        await this.fillColumn(index, ['VAT Amount', 'VAT'], amount);
     }
 
-    async fillEWTAmount(
-        index: number,
-        amount: number
-    ): Promise<void> {
-        await this.fillColumn(
-            index,
-            ['EWT Amount'],
-            amount
-        );
+    async fillEWTAmount(index: number, amount: number): Promise<void> {
+        await this.fillColumn(index, ['EWT Amount'], amount);
     }
 
     // =========================================
@@ -352,7 +298,6 @@ export class ItemsTableComponent {
         placeholder?: string
     ): Promise<void> {
         const cell = await this.getCell(index, ...columnNames);
-
         let dropdown: Locator;
 
         if (placeholder) {
@@ -364,7 +309,6 @@ export class ItemsTableComponent {
         if (await dropdown.count() === 0) {
             dropdown = cell.getByRole('button').first();
         }
-
         if (await dropdown.count() === 0) {
             dropdown = cell;
         }
@@ -381,11 +325,7 @@ export class ItemsTableComponent {
             return;
         }
 
-        // Fallback for dropdowns that do not use role="option".
-        const optionText = this.page.getByText(value, {
-            exact: true
-        }).last();
-
+        const optionText = this.page.getByText(value, { exact: true }).last();
         if (await optionText.count() > 0) {
             await optionText.click();
             return;
@@ -394,10 +334,7 @@ export class ItemsTableComponent {
         throw new Error(`Dropdown option "${value}" was not found.`);
     }
 
-    async selectUOM(
-        index: number,
-        uom: string
-    ): Promise<void> {
+    async selectUOM(index: number, uom: string): Promise<void> {
         await this.selectOptionFromCell(
             index,
             ['UOM', 'Unit of Measure'],
@@ -406,10 +343,7 @@ export class ItemsTableComponent {
         );
     }
 
-    async selectSecondaryUOM(
-        index: number,
-        uom: string
-    ): Promise<void> {
+    async selectSecondaryUOM(index: number, uom: string): Promise<void> {
         await this.selectOptionFromCell(
             index,
             ['Secondary UOM', 'Secondary Unit of Measure'],
@@ -418,15 +352,8 @@ export class ItemsTableComponent {
         );
     }
 
-    async selectVATClass(
-        index: number,
-        vatClass: string
-    ): Promise<void> {
-        await this.selectOptionFromCell(
-            index,
-            ['VAT Class'],
-            vatClass
-        );
+    async selectVATClass(index: number, vatClass: string): Promise<void> {
+        await this.selectOptionFromCell(index, ['VAT Class'], vatClass);
     }
 
     // =========================================
@@ -435,11 +362,9 @@ export class ItemsTableComponent {
 
     private async getVisibleDialog(): Promise<Locator | undefined> {
         const dialogs = this.page.getByRole('dialog');
-        const count = await dialogs.count();
 
-        for (let i = count - 1; i >= 0; i--) {
-            const dialog = dialogs.nth(i);
-
+        for (let index = await dialogs.count() - 1; index >= 0; index--) {
+            const dialog = dialogs.nth(index);
             if (await dialog.isVisible()) {
                 return dialog;
             }
@@ -452,66 +377,56 @@ export class ItemsTableComponent {
         const dialog = await this.getVisibleDialog();
 
         if (dialog) {
-            const dialogTable = dialog.locator('table').last();
-
-            if (await dialogTable.count() > 0) {
-                return dialogTable;
+            const dialogTables = dialog.locator('table');
+            if (await dialogTables.count() > 0) {
+                return dialogTables.last();
             }
         }
 
-        // Fallback: lookup tables are usually added after the main table.
-        const table = this.page.locator('table').last();
-
-        if (await table.count() === 0) {
+        // Fallback for lookup panels that are not exposed with role="dialog".
+        const tables = this.page.locator('table');
+        if (await tables.count() < 2) {
             throw new Error('Lookup table was not found.');
         }
-
-        return table;
+        return tables.last();
     }
 
     private async getNextPageButton(): Promise<Locator | undefined> {
         const dialog = await this.getVisibleDialog();
         const container = dialog ?? this.page.locator('body');
 
-        const candidates: Locator[] = [
-            container.getByRole('button', { name: /next/i }),
+        // Prefer accessible names; these are more stable than button indexes.
+        const selectors = [
+            container.getByRole('button', { name: /next page|next/i }),
             container.locator('button[aria-label*="next" i]'),
-            container.locator('button[title*="next" i]'),
-            container.locator(
-                'button:has(svg[class*="chevron-right"])'
-            )
+            container.locator('button[title*="next" i]')
         ];
 
-        for (const candidate of candidates) {
-            if (await candidate.count() > 0) {
-                const button = candidate.last();
-
+        for (const candidate of selectors) {
+            const count = await candidate.count();
+            for (let index = count - 1; index >= 0; index--) {
+                const button = candidate.nth(index);
                 if (await button.isVisible()) {
                     return button;
                 }
             }
         }
 
-        // Fallback for pagination that only displays page numbers.
+        // Some pagination controls use only numbered buttons. Find the active
+        // page and then locate the following number (when it is rendered).
         const activePage = container.locator(
-            'button[aria-current="page"], button[aria-current="true"]'
-        );
+            'button[aria-current="page"], button[aria-current="true"], [aria-current="page"]'
+        ).last();
 
         if (await activePage.count() > 0) {
-            const currentPageText = (
-                await activePage.last().innerText()
-            ).trim();
-
-            const currentPageNumber = Number(currentPageText);
-
-            if (Number.isInteger(currentPageNumber)) {
-                const nextPage = container.getByRole('button', {
-                    name: String(currentPageNumber + 1),
+            const currentPage = Number((await activePage.innerText()).trim());
+            if (Number.isInteger(currentPage)) {
+                const nextNumber = container.getByRole('button', {
+                    name: String(currentPage + 1),
                     exact: true
-                });
-
-                if (await nextPage.count() > 0) {
-                    return nextPage.last();
+                }).last();
+                if (await nextNumber.count() > 0 && await nextNumber.isVisible()) {
+                    return nextNumber;
                 }
             }
         }
@@ -519,46 +434,37 @@ export class ItemsTableComponent {
         return undefined;
     }
 
-    private async selectLookupValue(
+     private async selectLookupValue(
         lookupTrigger: Locator,
         value: string
     ): Promise<void> {
         await lookupTrigger.click();
 
-        const maxPages = 100;
+        const maxPages = 100; // Safety limit to prevent an endless pagination loop.
         let pagesVisited = 0;
 
         for (let pageNumber = 1; pageNumber <= maxPages; pageNumber++) {
             const lookupTable = await this.getActiveLookupTable();
             const rows = lookupTable.locator('tbody tr');
             const rowCount = await rows.count();
-
             pagesVisited = pageNumber;
 
-            console.log(
-                `Lookup page ${pageNumber}: ${rowCount} rows`
-            );
+            console.log(`Lookup page ${pageNumber}: ${rowCount} rows`);
 
-            for (let i = 0; i < rowCount; i++) {
-                const row = rows.nth(i);
-                const matchingValue = row.getByText(value, {
-                    exact: true
-                });
+            for (let rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+                const row = rows.nth(rowIndex);
+                const matchingValue = row.getByText(value, { exact: true });
 
                 if (await matchingValue.count() === 0) {
                     continue;
                 }
 
-                console.log(
-                    `"${value}" found on lookup page ${pageNumber}.`
-                );
+                console.log(`"${value}" found on lookup page ${pageNumber}.`);
 
                 const checkbox = row.getByRole('checkbox').first();
-
                 if (await checkbox.count() > 0) {
                     await checkbox.check();
                 } else {
-                    // Fallback for lookups where selecting the row selects it.
                     await row.click();
                 }
 
@@ -567,26 +473,39 @@ export class ItemsTableComponent {
                     exact: true
                 }).last();
 
-                await selectButton.waitFor({
-                    state: 'visible'
-                });
-
+                await selectButton.waitFor({ state: 'visible' });
                 await selectButton.click();
-
                 return;
             }
 
-            // No match on the current page. Try the next page.
-            const nextPageButton = await this.getNextPageButton();
-
-            if (
-                !nextPageButton ||
-                !(await nextPageButton.isEnabled())
-            ) {
+             const nextPageButton = await this.getNextPageButton();
+            if (!nextPageButton || !(await nextPageButton.isEnabled())) {
                 break;
             }
 
+            // Capture the current rows so we can verify that pagination moved.
+            const previousRows = await rows.allTextContents();
             await nextPageButton.click();
+
+            // Wait for the lookup results to change. This avoids immediately
+            // reading the previous page while an asynchronous request is pending.
+            try {
+                await this.page.waitForFunction(
+                    ({ tableSelector, previous }) => {
+                        const tables = Array.from(document.querySelectorAll(tableSelector));
+                        const table = tables[tables.length - 1];
+                        if (!table) return false;
+                        const current = Array.from(table.querySelectorAll('tbody tr'))
+                            .map(row => row.textContent?.replace(/\s+/g, ' ').trim() ?? '');
+                        return current.join('|') !== previous.join('|');
+                    },
+                    { tableSelector: 'table', previous: previousRows },
+                    { timeout: 5000 }
+                );
+            } catch {
+                // Some paginators update the page state without changing row text.
+                // The next loop iteration will still attempt the lookup.
+            }
         }
 
         throw new Error(
@@ -598,36 +517,23 @@ export class ItemsTableComponent {
     // ITEM LOOKUP
     // =========================================
 
-    async selectItems(
-        index: number,
-        item: string
-    ): Promise<void> {
-        await this.selectLookupValue(
-            this.getItemLookup(index),
-            item
-        );
+    async selectItems(index: number, item: string): Promise<void> {
+        await this.selectLookupValue(this.getItemLookup(index), item);
     }
 
     // =========================================
     // EWT CLASS LOOKUP
     // =========================================
 
-    async selectEWTClass(
-        index: number,
-        ewtClass: string
-    ): Promise<void> {
+    async selectEWTClass(index: number, ewtClass: string): Promise<void> {
         const cell = await this.getCell(index, 'EWT Class');
-
         let lookupButton = cell.getByRole('button').first();
 
         if (await lookupButton.count() === 0) {
             lookupButton = cell;
         }
 
-        await this.selectLookupValue(
-            lookupButton,
-            ewtClass
-        );
+        await this.selectLookupValue(lookupButton, ewtClass);
     }
 
     // =========================================
